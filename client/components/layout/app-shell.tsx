@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { ChevronUp, LogOut, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -11,6 +11,13 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -116,8 +123,16 @@ export function AppShell({
 
         <SidebarFooter>
           {user && (
-            <div className="rounded-xl border border-sidebar-border p-2 group-data-[collapsible=icon]:border-transparent group-data-[collapsible=icon]:p-0">
-              <div className="flex min-w-0 items-center gap-2.5 px-1 py-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label="Open account menu"
+                render={
+                  <SidebarMenuButton
+                    size="lg"
+                    className="h-14 justify-start border border-sidebar-border group-data-[collapsible=icon]:size-10 group-data-[collapsible=icon]:border-transparent"
+                  />
+                }
+              >
                 <Avatar>
                   {avatarUrl && (
                     <AvatarImage src={avatarUrl} alt={accountName} />
@@ -126,26 +141,43 @@ export function AppShell({
                     {accountName.slice(0, 1).toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+                  <span className="truncate text-sm font-medium">
+                    {user.displayName?.toString() || accountName}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    @{accountName}
+                  </span>
+                </div>
+                <ChevronUp className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                side="top"
+                align="start"
+                sideOffset={8}
+                className="w-64"
+              >
+                <div className="px-2 py-2">
                   <p className="truncate text-sm font-medium">{accountName}</p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Connected via GitHub
                   </p>
                 </div>
-              </div>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton
-                    onClick={() => logout.mutate()}
-                    disabled={logout.isPending}
-                    tooltip="Log out"
-                  >
-                    <LogOut />
-                    <span>{logout.isPending ? "Logging out..." : "Log out"}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem render={<Link href="/dashboard/settings" />}>
+                  <Settings />
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={logout.isPending}
+                  onClick={() => logout.mutate()}
+                  className="text-destructive focus:text-destructive"
+                >
+                  <LogOut />
+                  {logout.isPending ? "Logging out..." : "Log out"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </SidebarFooter>
       </Sidebar>
