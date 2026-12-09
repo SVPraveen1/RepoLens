@@ -22,7 +22,7 @@ public class GithubApiClient {
   private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST_MAP =
       new ParameterizedTypeReference<>() {};
   private static final ParameterizedTypeReference<Map<String, Object>> MAP =
-      new ParameterizedTypeReference<>() {};
+  new ParameterizedTypeReference<>() {};
 
   private final RestClient.Builder restClientBuilder;
 
