@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { BrandMark } from "@/components/layout/app-shell";
 import { GitHubIcon } from "@/components/icons/github-icon";
 import { ModeToggle } from "@/components/ui/mode-toggle";
-import { githubLoginUrl } from "@/lib/api";
+import { getGithubLoginUrl } from "@/lib/api";
 import { useCurrentUser } from "@/hooks/use-auth";
 
 
@@ -80,7 +80,7 @@ const LoginContent = () => {
             )}
 
             <a
-              href={githubLoginUrl()}
+              href={getGithubLoginUrl()}
               className={cn(
                 buttonVariants({ size: "lg" }),
                 "inline-flex w-full items-center justify-center gap-2 bg-foreground text-background hover:bg-foreground/90"

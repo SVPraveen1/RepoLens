@@ -1,7 +1,10 @@
-# Environment files and local credentials
+# Environment files and local credentials (never commit real secrets)
 .env
 .env.*
 !.env.example
+/backend/.env
+/backend/.env.*
+!/backend/.env.example
 **/application-local.properties
 **/application-secrets.properties
 

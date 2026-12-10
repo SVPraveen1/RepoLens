@@ -61,14 +61,14 @@ export function IndexingState({
         <EmptyTitle>Indexing {repo.fullName}</EmptyTitle>
         <EmptyDescription>
           {filesTotal > 0
-            ? `${filesProcessed} of ${filesTotal} files • ${chunkCount} chunks embedded`
-            : "Fetching repository files and preparing embeddings..."}
+            ? `${filesProcessed} of ${filesTotal} files · ${chunkCount} chunks embedded`
+            : "Fetching repository files and preparing embeddings…"}
         </EmptyDescription>
       </EmptyHeader>
       <div className="w-full max-w-sm space-y-2">
         <Progress value={Math.max(progress, filesTotal ? progress : 12)} />
         <p className="text-center text-xs text-muted-foreground">
-          You can leave this page open - chat unlocks when indexing finishes.
+          You can leave this page open — chat unlocks when indexing finishes.
         </p>
       </div>
     </Empty>

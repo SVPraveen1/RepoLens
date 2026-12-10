@@ -1,115 +1,152 @@
 "use client";
 
-import { AlertCircle, MessageSquare, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+
+import { ChatComposer } from "@/components/chat/chat-composer";
+import { ChatMessages } from "@/components/chat/chat-messages";
+import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { IndexingState } from "@/components/chat/indexing-state";
 import { AppShell } from "@/components/layout/app-shell";
-import { useRepository, useStartIndexing } from "@/hooks/user-repos";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Spinner } from "@/components/ui/spinner";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  useChatMessages,
+  useChatSessions,
+  useCreateChatSession,
+  useStreamChat,
+} from "@/hooks/use-chat";
+import { useIndexStatus, useRepository } from "@/hooks/user-repos";
 
-export default function ChatView({ repoId }: { repoId: string }) {
-  const router = useRouter();
-  const repositoryQuery = useRepository(repoId);
-  const startIndexing = useStartIndexing();
-  const repository = repositoryQuery.data;
+export function ChatView({ repoId }: { repoId: string }) {
+  const repoQuery = useRepository(repoId);
+  const isIndexing = repoQuery.data?.indexStatus === "INDEXING";
+  const statusQuery = useIndexStatus(
+    repoId,
+    isIndexing || repoQuery.data?.indexStatus === "PENDING"
+  );
 
-  if (repositoryQuery.isPending) {
+  const indexStatus =
+    statusQuery.data?.indexStatus ?? repoQuery.data?.indexStatus;
+  const ready = indexStatus === "READY";
+
+  const sessionsQuery = useChatSessions(repoId, ready);
+  const createSession = useCreateChatSession(repoId);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
+    null
+  );
+  const autoCreateRef = useRef(false);
+
+  const sessionId =
+    selectedSessionId ?? sessionsQuery.data?.[0]?.id ?? null;
+
+  const messagesQuery = useChatMessages(sessionId);
+  const { send, stop, streaming, streamText } = useStreamChat(sessionId);
+
+  useEffect(() => {
+    if (!ready || sessionsQuery.isLoading) return;
+    if (sessionsQuery.data && sessionsQuery.data.length > 0) return;
+    if (
+      !sessionsQuery.isSuccess ||
+      (sessionsQuery.data?.length ?? 0) > 0 ||
+      autoCreateRef.current
+    ) {
+      return;
+    }
+
+    autoCreateRef.current = true;
+    createSession.mutate(undefined, {
+      onSuccess: (session) => setSelectedSessionId(session.id),
+      onError: () => {
+        autoCreateRef.current = false;
+      },
+    });
+  }, [
+    ready,
+    sessionsQuery.isLoading,
+    sessionsQuery.isSuccess,
+    sessionsQuery.data,
+    createSession,
+  ]);
+
+  if (repoQuery.isLoading) {
     return (
-      <AppShell title="Repository chat">
-        <div className="flex flex-1 items-center justify-center">
-          <Spinner className="size-6" />
+      <AppShell title="Loading chat…">
+        <div className="grid flex-1 gap-4 p-4 md:grid-cols-[18rem_1fr]">
+          <Skeleton className="min-h-80 rounded-2xl" />
+          <Skeleton className="min-h-80 rounded-2xl" />
         </div>
       </AppShell>
     );
   }
 
-  if (repositoryQuery.isError || !repository) {
+  if (repoQuery.isError || !repoQuery.data) {
     return (
-      <AppShell title="Repository chat">
-        <div className="mx-auto flex w-full max-w-3xl flex-1 items-center p-4">
-          <Alert variant="destructive">
-            <AlertCircle />
-            <AlertTitle>Could not load repository</AlertTitle>
-            <AlertDescription>
-              {repositoryQuery.error instanceof Error
-                ? repositoryQuery.error.message
-                : "This repository may not exist or you may not have access."}
-            </AlertDescription>
-          </Alert>
+      <AppShell title="Repository unavailable">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8">
+          <p className="text-sm text-muted-foreground">
+            {(repoQuery.error as Error)?.message ?? "Repository not found"}
+          </p>
+          <Button render={<Link href="/dashboard" />}>Back to dashboard</Button>
         </div>
       </AppShell>
     );
   }
+
+  const repo = repoQuery.data;
 
   return (
     <AppShell
-      title={repository.fullName}
-      description="Chat with your repository"
+      title={repo.fullName}
+      description={
+        ready
+          ? "Ask questions grounded in this repository"
+          : "Waiting for indexing to finish"
+      }
       actions={
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => router.push("/dashboard")}
-        >
-          Repositories
+        <Button variant="outline" size="sm" render={<Link href="/dashboard" />}>
+          <ArrowLeft data-icon="inline-start" />
+          Repos
         </Button>
       }
     >
-      {repository.indexStatus === "READY" ? (
-        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center p-4 md:p-8">
-          <Card className="border-sky-500/20">
-            <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-300">
-                <MessageSquare className="size-6" />
-              </span>
-              <div className="space-y-2">
-                <h2 className="text-xl font-semibold">
-                  {repository.fullName} is indexed
-                </h2>
-                <p className="max-w-lg text-sm text-muted-foreground">
-                  {repository.chunkCount} code chunks are ready. The chat
-                  interface is not connected yet.
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => router.push("/dashboard")}
-              >
-                Back to repositories
-              </Button>
-            </CardContent>
-          </Card>
-        </main>
-      ) : repository.indexStatus === "PENDING" ? (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 items-center p-4 md:p-8">
-          <Card className="w-full">
-            <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-600 dark:text-sky-300">
-                <Sparkles className="size-6" />
-              </span>
-              <div className="space-y-2">
-                <h2 className="text-xl font-semibold">Index this repository</h2>
-                <p className="text-sm text-muted-foreground">
-                  Index its code before opening a repository chat.
-                </p>
-              </div>
-              <Button
-                onClick={() => startIndexing.mutate(repository.id)}
-                disabled={startIndexing.isPending}
-              >
-                {startIndexing.isPending ? "Starting..." : "Start indexing"}
-              </Button>
-            </CardContent>
-          </Card>
-        </main>
-      ) : (
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col p-4 md:p-8">
-          <IndexingState repo={repository} />
-        </main>
-      )}
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <ChatSidebar
+          repo={{
+            ...repo,
+            indexStatus: indexStatus ?? repo.indexStatus,
+            filesProcessed:
+              statusQuery.data?.filesProcessed ?? repo.filesProcessed,
+            filesTotal: statusQuery.data?.filesTotal ?? repo.filesTotal,
+            chunkCount: statusQuery.data?.chunkCount ?? repo.chunkCount,
+            errorMessage: statusQuery.data?.errorMessage ?? repo.errorMessage,
+          }}
+          sessionId={sessionId}
+          onSelectSession={setSelectedSessionId}
+        />
+
+        <section className="flex min-h-[70vh] min-w-0 flex-1 flex-col">
+          {!ready ? (
+            <IndexingState repo={repo} status={statusQuery.data} />
+          ) : (
+            <>
+              <ChatMessages
+                repo={repo}
+                messages={messagesQuery.data ?? []}
+                streamText={streamText}
+                isLoading={messagesQuery.isLoading}
+              />
+              <ChatComposer
+                disabled={!sessionId}
+                streaming={streaming}
+                onSend={send}
+                onStop={stop}
+              />
+            </>
+          )}
+        </section>
+      </div>
     </AppShell>
   );
 }

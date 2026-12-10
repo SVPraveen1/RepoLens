@@ -1,5 +1,6 @@
 package com.springbootproject.backend.services.ai;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
@@ -52,10 +53,7 @@ public class ChatStreamHandler {
                     .stream()
                     .content()
                     .doOnNext(token -> appendToken(emitter, fullReply, token))
-                    .doOnError(err -> {
-                        log.error("Chat stream error", err);
-                        emitter.completeWithError(err);
-                    })
+                    .doOnError(err -> handleStreamError(emitter, err))
                     .doOnComplete(() -> completeStream(
                             emitter, sessionId, fullReply, citations))
                     .subscribe();
@@ -64,6 +62,19 @@ public class ChatStreamHandler {
         }
 
         return emitter;
+    }
+
+    private void handleStreamError(SseEmitter emitter, Throwable error) {
+        log.error("Chat stream error", error);
+        try {
+            emitter.send(SseEmitter.event()
+                    .name("app_error")
+                    .data("The AI response failed. Check the backend log for details."));
+            emitter.complete();
+        } catch (IOException sendError) {
+            log.error("Could not send the chat stream error to the client", sendError);
+            emitter.completeWithError(sendError);
+        }
     }
 
     private void appendToken(SseEmitter emitter, StringBuilder fullReply, String token) {

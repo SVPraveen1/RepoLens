@@ -2,147 +2,183 @@
 
 import { useRouter } from "next/navigation";
 import {
-  Code2,
+  ArrowRight,
   ExternalLink,
   GitBranch,
-  Globe2,
-  LockKeyhole,
+  Lock,
+  MessageSquare,
+  RotateCcw,
   Sparkles,
 } from "lucide-react";
+
 import { IndexErrorAlert } from "@/components/dashboard/index-error-alert";
 import { LanguageBadge } from "@/components/dashboard/language-badge";
-import { RepoStatus } from "@/components/dashboard/repo-status";
-import { useStartIndexing } from "@/hooks/user-repos";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { IndexStatusBadge } from "@/components/dashboard/repo-status";
+import { LanguageIcon } from "@/components/icons/language-icon";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { getRepoProgress, useStartIndexing } from "@/hooks/user-repos";
 import type { Repository } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
-export function RepoCard({ repository }: { repository: Repository }) {
+export function RepoCard({ repo }: { repo: Repository }) {
   const router = useRouter();
-  const startIndexing = useStartIndexing();
+  const indexMutation = useStartIndexing();
+  const isIndexing = repo.indexStatus === "INDEXING" || indexMutation.isPending;
+  const isFailed = repo.indexStatus === "FAILED";
+  const progress = getRepoProgress(repo);
 
-  function openChatOrStartIndexing() {
-    if(repository.indexStatus === "READY" || repository.indexStatus === "INDEXING") {
-      router.push(`/chat/${repository.id}`);
+  function openChat() {
+    router.push(`/chat/${repo.id}`);
+  }
+
+  function handlePrimary() {
+    if (repo.indexStatus === "READY") {
+      openChat();
       return;
     }
-
-    startIndexing.mutate(repository.id, {
-      onSuccess: () => router.push(`/chat/${repository.id}`),
+    indexMutation.mutate(repo.id, {
+      onSuccess: () => router.push(`/chat/${repo.id}`),
     });
   }
 
-  const actionLabel = startIndexing.isPending
-    ? "Starting..."
-    : repository.indexStatus === "READY"
-      ? "Open chat"
-      : repository.indexStatus === "INDEXING"
-        ? "View progress"
-        : repository.indexStatus === "FAILED"
-          ? "Retry index"
-          : "Index";
-
   return (
-    <Card className="h-full rounded-2xl border border-border/70 bg-card py-0 shadow-sm transition-colors hover:border-sky-500/40">
-      <CardHeader className="gap-3 border-b border-border/60 py-4">
-        <div className="flex min-w-0 items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            {repository.language ? (
-              <LanguageBadge
-                language={repository.language}
-                showLabel={false}
-                iconSize="lg"
-              />
-            ) : (
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <Code2 className="size-4" />
-              </span>
-            )}
-            <div className="min-w-0 space-y-0.5">
-              <p className="truncate text-xs text-muted-foreground">
-                {repository.owner}
-              </p>
-              <CardTitle className="truncate text-base">
-                {repository.name}
-              </CardTitle>
+    <article
+      className={cn(
+        "group flex flex-col overflow-hidden rounded-2xl border border-dashed bg-card/80 shadow-md shadow-foreground/5 transition-all",
+        isFailed
+          ? "border-destructive/30 bg-destructive/2 hover:border-destructive/40"
+          : "border-border/80 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-lg hover:shadow-foreground/10"
+      )}
+    >
+      <div className="border-b border-dashed border-border/70 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            <LanguageBadge language={repo.language} showLabel={false} />
+            <div className="min-w-0">
+              <p className="truncate text-xs text-muted-foreground">{repo.owner}</p>
+              <h3 className="truncate font-medium">{repo.name}</h3>
             </div>
           </div>
-          <RepoStatus
-            indexStatus={repository.indexStatus}
-            filesProcessed={repository.filesProcessed}
-            filesTotal={repository.filesTotal}
-          />
+          <IndexStatusBadge status={repo.indexStatus} />
         </div>
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-4 py-4">
-        <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
-          {repository.description || "No description provided."}
-        </p>
-        <div className="flex min-h-7 flex-wrap items-center gap-2">
-          <Badge variant="outline">
-            {repository.isPrivate ? (
-              <LockKeyhole data-icon="inline-start" />
-            ) : (
-              <Globe2 data-icon="inline-start" />
-            )}
-            {repository.isPrivate ? "Private" : "Public"}
-          </Badge>
-          {repository.defaultBranch && (
-            <Badge variant="outline">
-              <GitBranch data-icon="inline-start" />
-              {repository.defaultBranch}
-            </Badge>
-          )}
-          <LanguageBadge
-            language={repository.language}
-            iconSize="sm"
-            className="rounded-full border border-border px-2 py-0.5"
-          />
-        </div>
-        {repository.indexStatus === "FAILED" && (
-          <IndexErrorAlert
-            message={repository.errorMessage}
-            repositoryName={repository.fullName}
-          />
+      </div>
+
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        {!isFailed && (
+          <p className="line-clamp-2 min-h-10 text-sm text-muted-foreground">
+            {repo.description || "No description provided."}
+          </p>
         )}
-        <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3">
-          {repository.htmlUrl ? (
-            <a
-              href={repository.htmlUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+
+        {isFailed && repo.description && (
+          <p className="line-clamp-1 text-sm text-muted-foreground">
+            {repo.description}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          {repo.isPrivate && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">
+              <Lock className="size-3" />
+              Private
+            </span>
+          )}
+          <span className="inline-flex items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">
+            <GitBranch className="size-3" />
+            {repo.defaultBranch}
+          </span>
+          {repo.language && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2 py-0.5 text-xs">
+              <LanguageIcon language={repo.language} className="size-4" />
+              {repo.language}
+            </span>
+          )}
+          {repo.chunkCount > 0 && (
+            <span
+              className={cn(
+                "rounded-full border border-dashed px-2 py-0.5 text-xs",
+                isFailed
+                  ? "border-destructive/20 text-destructive/80"
+                  : "text-muted-foreground"
+              )}
             >
-              <ExternalLink className="size-4" />
-              GitHub
-            </a>
-          ) : (
-            <span />
+              {repo.chunkCount.toLocaleString()} chunks
+              {isFailed ? " indexed" : ""}
+            </span>
+          )}
+        </div>
+
+        {isIndexing && (
+          <div className="space-y-2 rounded-xl border border-dashed bg-muted/30 p-3">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>Indexing…</span>
+              <span>
+                {repo.filesProcessed}/{repo.filesTotal || "?"}
+              </span>
+            </div>
+            <Progress value={progress || 8} />
+          </div>
+        )}
+
+        {isFailed && repo.errorMessage && (
+          <IndexErrorAlert message={repo.errorMessage} />
+        )}
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-dashed border-border/70 p-4">
+        {repo.htmlUrl ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            render={<a href={repo.htmlUrl} target="_blank" rel="noreferrer" />}
+          >
+            <ExternalLink data-icon="inline-start" />
+            GitHub
+          </Button>
+        ) : (
+          <span />
+        )}
+
+        <div className="flex gap-2">
+          {repo.indexStatus === "READY" && (
+            <Button variant="secondary" size="sm" onClick={openChat}>
+              <MessageSquare data-icon="inline-start" />
+              Chat
+            </Button>
           )}
           <Button
             size="sm"
-            onClick={openChatOrStartIndexing}
-            disabled={startIndexing.isPending}
-            title={
-              repository.indexStatus === "READY"
-                ? "Open repository chat"
-                : repository.indexStatus === "INDEXING"
-                  ? "View indexing progress"
-                  : "Index this repository and open its chat"
-            }
-            className="h-8 rounded-xl bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
+            variant={isFailed ? "outline" : "default"}
+            className={cn(isFailed && "border-destructive/30 text-destructive hover:bg-destructive/10")}
+            disabled={isIndexing}
+            onClick={handlePrimary}
           >
-            <Sparkles />
-            {actionLabel}
+            {isIndexing ? (
+              <>
+                <Spinner data-icon="inline-start" />
+                Indexing
+              </>
+            ) : repo.indexStatus === "READY" ? (
+              <>
+                Open
+                <ArrowRight data-icon="inline-end" />
+              </>
+            ) : isFailed ? (
+              <>
+                <RotateCcw data-icon="inline-start" />
+                Retry
+              </>
+            ) : (
+              <>
+                <Sparkles data-icon="inline-start" />
+                Index
+              </>
+            )}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }
