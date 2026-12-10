@@ -127,5 +127,4 @@ Authenticated API routes include:
 | `GET` | `/api/chat/sessions?repositoryId={id}` | List sessions for a repository |
 | `GET` | `/api/chat/sessions/{id}` | Get messages for a session |
 | `POST` | `/api/chat/sessions/{id}/messages` | Send a message and receive a server-sent event stream |
-<<<<<<< HEAD
 
