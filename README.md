@@ -172,3 +172,4 @@ The `prod` Spring profile validates the existing JPA schema and disables automat
 
 - Local backend and client environment files are ignored by Git; the committed `.env.example` files contain placeholders only.
 - Do not add credentials to source files, Docker build arguments (except the public API origin), README examples, or container images.
+
