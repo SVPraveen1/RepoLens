@@ -2,6 +2,7 @@ package com.springbootproject.backend.services;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +25,11 @@ import com.springbootproject.backend.services.ai.RagSettings;
 import com.springbootproject.backend.services.github.GithubApiClient;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RepoService {
 
   private final UserService userService;
@@ -36,19 +39,35 @@ public class RepoService {
 
   @Transactional
   public List<RepositoryResponse> syncAndListRepos(UUID userId) {
+    long syncStartedAt = System.nanoTime();
     User user = userService.requiredById(userId);
     String token = userService.decryptAccessToken(user);
+
+    long githubStartedAt = System.nanoTime();
     List<Map<String, Object>> remoteRepos = githubApiClient.listUserRepos(token);
+    log.info("GitHub repository fetch completed: {} repositories in {} ms",
+        remoteRepos.size(), elapsedMillis(githubStartedAt));
+
+    long databaseReadStartedAt = System.nanoTime();
     Set<Long> remoteGithubRepoIds = new HashSet<>();
 
-    List<Repository> saved = new ArrayList<>();
+    List<Repository> existingRepos = reposRepository.findByUserId(userId);
+    log.info("Loaded {} existing repositories from the database in {} ms",
+        existingRepos.size(), elapsedMillis(databaseReadStartedAt));
+    Map<Long, Repository> existingReposByGithubId = new HashMap<>();
+    for (Repository existingRepo : existingRepos) {
+      existingReposByGithubId.put(existingRepo.getGithubRepoId(), existingRepo);
+    }
+
+    List<Repository> repositoriesToSave = new ArrayList<>();
 
     for (Map<String, Object> remote : remoteRepos) {
       Long repoId = toLong(remote.get("id"));
       remoteGithubRepoIds.add(repoId);
-      Repository repo = reposRepository
-          .findByUserIdAndGithubRepoId(userId, repoId)
-          .orElseGet(Repository::new);
+      Repository repo = existingReposByGithubId.get(repoId);
+      if (repo == null) {
+        repo = new Repository();
+      }
 
       String repoFullName = String.valueOf(remote.get("full_name"));
       String[] nameSegments = repoFullName.split("/", 2);
@@ -83,10 +102,16 @@ public class RepoService {
           repo.setOwner(String.valueOf(ownerDetails.get("login")));
         }
       }
-      saved.add(reposRepository.save(repo));
+      repositoriesToSave.add(repo);
     }
 
-    List<Repository> staleRepos = reposRepository.findByUserId(userId).stream()
+    long databaseWriteStartedAt = System.nanoTime();
+    List<Repository> saved = reposRepository.saveAllAndFlush(repositoriesToSave);
+    log.info("Saved {} synced repositories to the database in {} ms",
+        saved.size(), elapsedMillis(databaseWriteStartedAt));
+
+    long cleanupStartedAt = System.nanoTime();
+    List<Repository> staleRepos = existingRepos.stream()
         .filter(repo -> !remoteGithubRepoIds.contains(repo.getGithubRepoId()))
         .filter(repo -> repo.getIndexStatus() != IndexStatus.INDEXING)
         .toList();
@@ -98,11 +123,20 @@ public class RepoService {
       vectorStore.delete(filter);
     }
     reposRepository.deleteAll(staleRepos);
+    reposRepository.flush();
+    log.info("Removed {} stale repositories and vectors in {} ms",
+        staleRepos.size(), elapsedMillis(cleanupStartedAt));
 
-    return saved.stream()
+    List<RepositoryResponse> responses = saved.stream()
         .sorted((a, b) -> a.getFullName().compareToIgnoreCase(b.getFullName()))
         .map(this::toResponse)
         .toList();
+    log.info("Repository sync completed in {} ms", elapsedMillis(syncStartedAt));
+    return responses;
+  }
+
+  private static long elapsedMillis(long startedAt) {
+    return (System.nanoTime() - startedAt) / 1_000_000;
   }
 
   @Transactional(readOnly = true)

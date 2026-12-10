@@ -12,9 +12,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class GithubApiClient {
 
   private static final String API_BASE = "https://api.github.com";
@@ -32,6 +34,7 @@ public class GithubApiClient {
     final int PAGE_SIZE = 100;
      while(page<=10){
       final int CurrentPage = page;
+      log.info("Requesting GitHub repositories, page {}", CurrentPage);
       List<Map<String, Object>> pageRepos = client(accessToken)
           .get()
           .uri(uriBuilder -> uriBuilder
@@ -43,6 +46,8 @@ public class GithubApiClient {
               .build())
           .retrieve()
           .body(LIST_MAP);
+      log.info("Received {} repositories from GitHub page {}",
+          pageRepos == null ? 0 : pageRepos.size(), CurrentPage);
 
       if (pageRepos == null || pageRepos.isEmpty()) {
         break;
