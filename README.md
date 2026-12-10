@@ -173,3 +173,30 @@ The `prod` Spring profile validates the existing JPA schema and disables automat
 - Local backend and client environment files are ignored by Git; the committed `.env.example` files contain placeholders only.
 - Do not add credentials to source files, Docker build arguments (except the public API origin), README examples, or container images.
 
+## Vercel frontend with a Render backend (no custom domain)
+
+To keep the session cookie first-party when the frontend and backend use different hosting domains, the Next.js app can proxy API and OAuth traffic through the Vercel origin. The browser then calls the frontend origin, while Vercel forwards the request to Render. The OAuth start and callback paths must both use this proxy so the session cookie used for OAuth state is preserved.
+
+Set these variables for the Vercel production environment, then redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_API_BASE_URL` | `https://repolens-topaz.vercel.app` |
+| `BACKEND_PROXY_URL` | `https://repolens-fovm.onrender.com` |
+
+Set these backend variables in Render:
+
+| Variable | Value |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `FRONTEND_URL` | `https://repolens-topaz.vercel.app` |
+| `CORS_ALLOWED_ORIGINS` | `https://repolens-topaz.vercel.app` |
+
+Update the GitHub OAuth App callback URL to:
+
+```text
+https://repolens-topaz.vercel.app/login/oauth2/code/github
+```
+
+The production Spring profile uses `FRONTEND_URL` for that OAuth callback. If you also need local OAuth development, use a separate GitHub OAuth App with the localhost callback URL. Keep the session cookie `SameSite=Lax`; do not set it to `None` for this proxy setup. After redeployment, verify the OAuth redirect, the callback, `/api/auth/me`, and the streaming chat request in the browser network panel. Vercel preview deployments need their own matching frontend URL and OAuth configuration if you want to test sign-in there.
+

@@ -76,7 +76,7 @@ export function getApiBaseUrl() {
   throw new Error("NEXT_PUBLIC_API_BASE_URL is required outside development.");
 }
 
-export function getGithubLoginUrl() {
+export function getGithubLoginUrl() { 
   return `${getApiBaseUrl()}/oauth2/authorization/github`;
 }
 
