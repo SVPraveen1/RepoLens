@@ -127,6 +127,7 @@ Authenticated API routes include:
 | `GET` | `/api/chat/sessions?repositoryId={id}` | List sessions for a repository |
 | `GET` | `/api/chat/sessions/{id}` | Get messages for a session |
 | `POST` | `/api/chat/sessions/{id}/messages` | Send a message and receive a server-sent event stream |
+<<<<<<< HEAD
 
 ## Security notes
 
@@ -134,3 +135,5 @@ Authenticated API routes include:
 - Rotate credentials if they have been exposed, and update the local environment file.
 - Keep the token-encryption settings safe and backed up; changing them can make previously encrypted tokens unreadable.
 - Do not use a production database for development or tests that initialize or update the schema.
+=======
+>>>>>>> 1794cb49e2e56526f3f852ef1162b80dd6500caf
