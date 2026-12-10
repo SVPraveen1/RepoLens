@@ -1,7 +1,7 @@
 "use client";
 
 import { formatDistanceToNow } from "date-fns";
-import { Plus, RotateCcw } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 
 import { IndexStatusBadge } from "@/components/dashboard/repo-status";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import {
   useChatSessions,
   useCreateChatSession,
 } from "@/hooks/use-chat";
-import { useStartIndexing } from "@/hooks/user-repos";
+import { useDeleteIndex, useStartIndexing } from "@/hooks/user-repos";
 import type { Repository } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -29,9 +29,10 @@ export function ChatSidebar({
   const sessionsQuery = useChatSessions(repo.id, ready);
   const createSession = useCreateChatSession(repo.id);
   const reindex = useStartIndexing();
+  const deleteIndex = useDeleteIndex();
 
   return (
-    <aside className="flex w-full flex-col border-b md:w-72 md:border-r md:border-b-0">
+    <aside className="flex w-full flex-col border-b border-border/60 bg-card/30 md:w-72 md:border-r md:border-b-0">
       <div className="space-y-3 p-4">
         <div className="space-y-1">
           <p className="truncate text-sm font-medium">{repo.fullName}</p>
@@ -63,9 +64,23 @@ export function ChatSidebar({
             disabled={reindex.isPending || repo.indexStatus === "INDEXING"}
             onClick={() => reindex.mutate(repo.id)}
             aria-label="Re-index repository"
+            title="Re-index repository"
           >
             <RotateCcw />
           </Button>
+          {(ready || repo.chunkCount > 0 || repo.indexStatus === "FAILED") && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-destructive/30 text-destructive hover:bg-destructive/10"
+              disabled={deleteIndex.isPending || repo.indexStatus === "INDEXING"}
+              onClick={() => deleteIndex.mutate(repo.id)}
+              aria-label="Delete repository index"
+              title="Delete repository index"
+            >
+              <Trash2 />
+            </Button>
+          )}
         </div>
       </div>
 

@@ -47,9 +47,9 @@ const LoginContent = () => {
  
   return (
     <div className="relative flex min-h-svh flex-col overflow-hidden bg-background">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(from_var(--primary)_l_c_h/0.1),transparent_55%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,oklch(from_var(--primary)_l_c_h/0.14),transparent_55%)]" />
 
-      <header className="relative z-10 flex h-14 items-center justify-between px-4">
+      <header className="relative z-10 mx-auto flex h-14 w-full max-w-7xl items-center justify-between px-4 md:px-6">
         <Link href="/">
           <BrandMark />
         </Link>

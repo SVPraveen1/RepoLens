@@ -7,7 +7,7 @@ import { RequireAuth } from "@/components/providers/require-auth";
 export default function SettingsPage() {
   return (
     <RequireAuth>
-      <AppShell title="Settings" description="Account settings">
+      <AppShell>
         <SettingsDashboard />
       </AppShell>
     </RequireAuth>

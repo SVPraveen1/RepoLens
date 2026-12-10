@@ -7,7 +7,7 @@ import { RequireAuth } from "@/components/providers/require-auth";
 export default function OverviewPage() {
   return (
     <RequireAuth>
-      <AppShell title="Overview" description="Workspace summary">
+      <AppShell>
         <OverviewDashboard />
       </AppShell>
     </RequireAuth>

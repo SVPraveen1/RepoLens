@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
 
 import { ChatComposer } from "@/components/chat/chat-composer";
 import { ChatMessages } from "@/components/chat/chat-messages";
@@ -72,7 +71,7 @@ export function ChatView({ repoId }: { repoId: string }) {
 
   if (repoQuery.isLoading) {
     return (
-      <AppShell title="Loading chat…">
+      <AppShell>
         <div className="grid flex-1 gap-4 p-4 md:grid-cols-[18rem_1fr]">
           <Skeleton className="min-h-80 rounded-2xl" />
           <Skeleton className="min-h-80 rounded-2xl" />
@@ -83,8 +82,11 @@ export function ChatView({ repoId }: { repoId: string }) {
 
   if (repoQuery.isError || !repoQuery.data) {
     return (
-      <AppShell title="Repository unavailable">
+      <AppShell>
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8">
+          <h1 className="font-heading text-lg font-semibold">
+            Repository unavailable
+          </h1>
           <p className="text-sm text-muted-foreground">
             {(repoQuery.error as Error)?.message ?? "Repository not found"}
           </p>
@@ -97,20 +99,7 @@ export function ChatView({ repoId }: { repoId: string }) {
   const repo = repoQuery.data;
 
   return (
-    <AppShell
-      title={repo.fullName}
-      description={
-        ready
-          ? "Ask questions grounded in this repository"
-          : "Waiting for indexing to finish"
-      }
-      actions={
-        <Button variant="outline" size="sm" render={<Link href="/dashboard" />}>
-          <ArrowLeft data-icon="inline-start" />
-          Repos
-        </Button>
-      }
-    >
+    <AppShell>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <ChatSidebar
           repo={{

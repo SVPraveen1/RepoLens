@@ -32,14 +32,16 @@ function StatCard({
   icon: typeof FolderGit2;
 }) {
   return (
-    <Card size="sm">
+    <Card size="sm" className="border-border/70 bg-card/95 transition-colors hover:border-border">
       <CardHeader className="pb-0">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <CardDescription>{label}</CardDescription>
-            <CardTitle className="mt-1 text-2xl font-semibold">{value}</CardTitle>
+            <CardDescription className="text-xs font-medium">{label}</CardDescription>
+            <CardTitle className="mt-1.5 font-heading text-2xl font-semibold tracking-tight tabular-nums">
+              {value}
+            </CardTitle>
           </div>
-          <div className="rounded-lg bg-muted p-2 text-muted-foreground">
+          <div className="rounded-xl border border-primary/15 bg-primary/10 p-2.5 text-primary">
             <Icon className="size-4" />
           </div>
         </div>
@@ -72,7 +74,16 @@ export function OverviewDashboard() {
     .slice(0, 3);
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 md:px-6">
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+          Overview
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Workspace summary and recent repository activity.
+        </p>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {reposQuery.isLoading ? (
           Array.from({ length: 4 }).map((_, index) => (

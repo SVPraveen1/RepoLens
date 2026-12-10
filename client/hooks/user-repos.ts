@@ -78,6 +78,60 @@ export function useStartIndexing() {
   });
 }
 
+export function useCancelIndexing() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (repoId: string) => api.cancelIndex(repoId),
+    onSuccess: (repo) => {
+      queryClient.setQueryData(queryKeys.repos.detail(repo.id), repo);
+      updateRepoInListCache(queryClient, repo);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.repos.status(repo.id),
+      });
+      toast.add({
+        title: "Indexing cancelled",
+        description: `Stopped indexing ${repo.fullName}.`,
+        type: "success",
+      });
+    },
+    onError: (error: Error) => {
+      toast.add({
+        title: "Could not cancel indexing",
+        description: error.message,
+        type: "error",
+      });
+    },
+  });
+}
+
+export function useDeleteIndex() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (repoId: string) => api.deleteIndex(repoId),
+    onSuccess: (repo) => {
+      queryClient.setQueryData(queryKeys.repos.detail(repo.id), repo);
+      updateRepoInListCache(queryClient, repo);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.repos.status(repo.id),
+      });
+      toast.add({
+        title: "Index deleted",
+        description: `Cleared indexed data for ${repo.fullName}.`,
+        type: "success",
+      });
+    },
+    onError: (error: Error) => {
+      toast.add({
+        title: "Could not delete index",
+        description: error.message,
+        type: "error",
+      });
+    },
+  });
+}
+
 export function useRefreshRepos() {
   const queryClient = useQueryClient();
 

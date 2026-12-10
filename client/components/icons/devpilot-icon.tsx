@@ -1,55 +1,36 @@
-import type { SVGProps } from "react";
+import Image from "next/image";
+import type { HTMLAttributes, SVGProps } from "react";
 
+import appIcon from "./icon.png";
 import { cn } from "@/lib/utils";
 
-type DevPilotIconProps = SVGProps<SVGSVGElement> & {
+type DevPilotIconProps = HTMLAttributes<HTMLSpanElement> & {
   variant?: "color" | "mono";
 };
 
 export function DevPilotIcon({
   className,
-  variant = "color",
+  variant: _variant = "color",
   ...props
 }: DevPilotIconProps) {
-  const mono = variant === "mono";
-
   return (
-    <svg
-      viewBox="0 0 64 64"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+    <span
       aria-hidden="true"
-      className={cn("shrink-0", className)}
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-white/95 p-1 shadow-xs ring-1 ring-border/50 dark:bg-zinc-100",
+        className
+      )}
       {...props}
     >
-      <rect
-        width="64"
-        height="64"
-        rx="15"
-        fill={mono ? "currentColor" : "#0D9488"}
+      <Image
+        src={appIcon}
+        alt="RepoLens"
+        width={64}
+        height={64}
+        className="size-full object-contain"
+        priority
       />
-      <path
-        d="M22 30l7 7-7 7"
-        stroke={mono ? "var(--background)" : "#FFFFFF"}
-        strokeWidth="3.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M33 44h15"
-        stroke={mono ? "var(--background)" : "#FFFFFF"}
-        strokeWidth="3.25"
-        strokeLinecap="round"
-      />
-      <rect
-        x="47"
-        y="42.25"
-        width="3"
-        height="3.5"
-        rx="0.75"
-        fill={mono ? "var(--background)" : "#FFFFFF"}
-      />
-    </svg>
+    </span>
   );
 }
 

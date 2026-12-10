@@ -31,7 +31,7 @@ export function ChatComposer({
   return (
     <div className="border-t bg-background/80 p-4 backdrop-blur">
       <div className="mx-auto max-w-3xl space-y-2">
-        <div className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-xs">
+        <div className="flex items-end gap-2 rounded-2xl border border-border/70 bg-card p-2 shadow-xs transition-all focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-primary/15">
           <Textarea
             value={value}
             onChange={(e) => setValue(e.target.value)}

@@ -4,7 +4,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 import org.springframework.ai.document.Document;
@@ -45,6 +47,7 @@ public class IndexingService {
     private final CodeChunker codeChunker;
     private final VectorStore vectorStore;
     private final GithubRateLimiter rateLimiter;
+    private final Set<UUID> cancelledRepos = ConcurrentHashMap.newKeySet();
 
     public Repository startIndexing(UUID repoId, UUID userId) {
         Repository repo = reposRepository.findByIdAndUserId(repoId, userId)
@@ -54,12 +57,50 @@ public class IndexingService {
             throw new BadRequestException("Repository is already being indexed");
         }
 
+        cancelledRepos.remove(repoId);
         repo.setIndexStatus(IndexStatus.INDEXING);
         repo.setFilesProcessed(0);
         repo.setFilesTotal(0);
         repo.setChunkCount(0);
         repo.setErrorMessage(null);
         repo.setUpdatedAt(Instant.now());
+        return reposRepository.save(repo);
+    }
+
+    @Transactional
+    public Repository cancelIndexing(UUID repoId, UUID userId) {
+        Repository repo = reposRepository.findByIdAndUserId(repoId, userId)
+                .orElseThrow(() -> new NotFoundException("Repository not found"));
+
+        cancelledRepos.add(repoId);
+        deleteExistingVectors(repoId.toString());
+
+        repo.setIndexStatus(IndexStatus.PENDING);
+        repo.setFilesProcessed(0);
+        repo.setFilesTotal(0);
+        repo.setChunkCount(0);
+        repo.setErrorMessage(null);
+        repo.setUpdatedAt(Instant.now());
+        log.info("Cancelled indexing for repo {}", repo.getFullName());
+        return reposRepository.save(repo);
+    }
+
+    @Transactional
+    public Repository deleteIndex(UUID repoId, UUID userId) {
+        Repository repo = reposRepository.findByIdAndUserId(repoId, userId)
+                .orElseThrow(() -> new NotFoundException("Repository not found"));
+
+        cancelledRepos.add(repoId);
+        deleteExistingVectors(repoId.toString());
+
+        repo.setIndexStatus(IndexStatus.PENDING);
+        repo.setFilesProcessed(0);
+        repo.setFilesTotal(0);
+        repo.setChunkCount(0);
+        repo.setIndexedAt(null);
+        repo.setErrorMessage(null);
+        repo.setUpdatedAt(Instant.now());
+        log.info("Deleted index for repo {}", repo.getFullName());
         return reposRepository.save(repo);
     }
 
@@ -91,6 +132,11 @@ public class IndexingService {
         int totalChunks = 0;
 
         for (String path : filePaths) {
+            if (cancelledRepos.contains(repoId)) {
+                cancelledRepos.remove(repoId);
+                deleteExistingVectors(repoId.toString());
+                return;
+            }
             try {
                 String content = githubApiClient.getFileContent(
                         token, repo.getOwner(), repo.getName(), path);
@@ -110,6 +156,11 @@ public class IndexingService {
                 updateProgress(repoId, filePaths.size(), processed, totalChunks, IndexStatus.INDEXING, null);
             }
             rateLimiter.pause();
+        }
+
+        if (cancelledRepos.remove(repoId)) {
+            deleteExistingVectors(repoId.toString());
+            return;
         }
 
         if (!batch.isEmpty()) {

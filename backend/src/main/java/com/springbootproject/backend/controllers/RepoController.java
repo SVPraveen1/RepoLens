@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -53,6 +54,20 @@ public class RepoController {
         Repository repo = indexingService.startIndexing(id, userId);
         indexingService.indexAsync(id, userId);
         return ResponseEntity.status(HttpStatus.ACCEPTED).body(repoService.toResponse(repo));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public ResponseEntity<RepositoryResponse> cancel(@PathVariable UUID id) {
+        UUID userId = currentUser.require().getId();
+        Repository repo = indexingService.cancelIndexing(id, userId);
+        return ResponseEntity.ok(repoService.toResponse(repo));
+    }
+
+    @DeleteMapping("/{id}/index")
+    public ResponseEntity<RepositoryResponse> deleteIndex(@PathVariable UUID id) {
+        UUID userId = currentUser.require().getId();
+        Repository repo = indexingService.deleteIndex(id, userId);
+        return ResponseEntity.ok(repoService.toResponse(repo));
     }
     
 

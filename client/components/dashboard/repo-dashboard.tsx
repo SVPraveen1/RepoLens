@@ -27,22 +27,31 @@ export function RepoDashboard() {
   const [visibility, setVisibility] = useState<"all" | "public" | "private">(
     "all"
   );
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
 
   const filtered = useMemo(() => {
     const list = reposQuery.data ?? [];
-    const q = search.trim().toLowerCase();
+    const query = search.trim().toLowerCase();
 
-    return list.filter((repo) => {
-      if (status !== "ALL" && repo.indexStatus !== status) return false;
-      if (visibility === "private" && !repo.isPrivate) return false;
-      if (visibility === "public" && repo.isPrivate) return false;
-      if (!q) return true;
-      return (
-        repo.fullName.toLowerCase().includes(q) ||
-        (repo.description ?? "").toLowerCase().includes(q) ||
-        (repo.language ?? "").toLowerCase().includes(q)
-      );
-    });
+    return list
+      .filter((repo) => {
+        if (status !== "ALL" && repo.indexStatus !== status) return false;
+        if (visibility === "private" && !repo.isPrivate) return false;
+        if (visibility === "public" && repo.isPrivate) return false;
+        if (!query) return true;
+        return (
+          repo.fullName.toLowerCase().includes(query) ||
+          (repo.description ?? "").toLowerCase().includes(query) ||
+          (repo.language ?? "").toLowerCase().includes(query)
+        );
+      })
+      .sort((a, b) => {
+        const rank = (s: IndexStatus) =>
+          s === "READY" ? 0 : s === "INDEXING" ? 1 : s === "FAILED" ? 2 : 3;
+        const diff = rank(a.indexStatus) - rank(b.indexStatus);
+        if (diff !== 0) return diff;
+        return a.name.localeCompare(b.name);
+      });
   }, [reposQuery.data, search, status, visibility]);
 
   const readyCount =
@@ -57,23 +66,25 @@ export function RepoDashboard() {
         onVisibilityChange={setVisibility}
         status={status}
         onStatusChange={setStatus}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
         totalCount={reposQuery.data?.length}
         readyCount={readyCount}
         onSync={() => refresh.mutate()}
         isSyncing={refresh.isPending || reposQuery.isFetching}
       />
 
-      <div className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-6 md:px-6">
         {reposQuery.isLoading && (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-2.5">
             {Array.from({ length: 6 }).map((_, i) => (
-              <Skeleton key={i} className="h-64 rounded-2xl" />
+              <Skeleton key={i} className="h-16 rounded-2xl" />
             ))}
           </div>
         )}
 
         {reposQuery.isError && (
-          <Empty className="border border-dashed">
+          <Empty className="rounded-2xl border border-border/70 bg-card/50">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FolderGit2 />
@@ -88,7 +99,7 @@ export function RepoDashboard() {
         )}
 
         {reposQuery.isSuccess && filtered.length === 0 && (
-          <Empty className="border border-dashed">
+          <Empty className="rounded-2xl border border-border/70 bg-card/50">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FolderGit2 />
@@ -101,10 +112,18 @@ export function RepoDashboard() {
           </Empty>
         )}
 
-        {reposQuery.isSuccess && filtered.length > 0 && (
+        {reposQuery.isSuccess && filtered.length > 0 && viewMode === "list" && (
+          <div className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border/70 bg-card/85 shadow-xs">
+            {filtered.map((repo) => (
+              <RepoCard key={repo.id} repo={repo} layout="list" />
+            ))}
+          </div>
+        )}
+
+        {reposQuery.isSuccess && filtered.length > 0 && viewMode === "grid" && (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((repo) => (
-              <RepoCard key={repo.id} repo={repo} />
+              <RepoCard key={repo.id} repo={repo} layout="grid" />
             ))}
           </div>
         )}

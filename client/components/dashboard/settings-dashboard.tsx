@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Moon, Sun, UserRound } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { GitHubIcon } from "@/components/icons/github-icon";
@@ -17,17 +17,24 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import { useCurrentUser, useLogout } from "@/hooks/use-auth";
 
 export function SettingsDashboard() {
   const { data: user } = useCurrentUser();
   const logout = useLogout();
-  const { theme, setTheme, resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
+  const { theme } = useTheme();
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 md:p-6">
+      <div>
+        <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+          Settings
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Manage your account and appearance preferences.
+        </p>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
@@ -43,7 +50,7 @@ export function SettingsDashboard() {
                 alt={user?.displayName}
               />
               <AvatarFallback className="rounded-xl">
-                {(user?.displayName ?? "DP").slice(0, 2).toUpperCase()}
+                {(user?.displayName ?? "RL").slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0">
@@ -86,29 +93,7 @@ export function SettingsDashboard() {
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-1">
-              <Label htmlFor="dark-mode">Dark mode</Label>
-              <p className="text-sm text-muted-foreground">
-                Switch between light and dark themes.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Sun className="size-4 text-muted-foreground" />
-              <Switch
-                id="dark-mode"
-                checked={isDark}
-                onCheckedChange={(checked) =>
-                  setTheme(checked ? "dark" : "light")
-                }
-              />
-              <Moon className="size-4 text-muted-foreground" />
-            </div>
-          </div>
-
-          <Separator />
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <Label>Theme selector</Label>
+              <Label>Theme</Label>
               <p className="text-sm text-muted-foreground">
                 Current theme: {theme ?? "system"}
               </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Loader2, RotateCcw } from "lucide-react";
+import { AlertCircle, Loader2, RotateCcw, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,11 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
-import { getRepoProgress, useStartIndexing } from "@/hooks/user-repos";
+import {
+  getRepoProgress,
+  useCancelIndexing,
+  useStartIndexing,
+} from "@/hooks/user-repos";
 import type { IndexStatusResponse, Repository } from "@/lib/api";
 
 export function IndexingState({
@@ -22,6 +26,7 @@ export function IndexingState({
   status?: IndexStatusResponse;
 }) {
   const indexMutation = useStartIndexing();
+  const cancelMutation = useCancelIndexing();
   const filesProcessed = status?.filesProcessed ?? repo.filesProcessed;
   const filesTotal = status?.filesTotal ?? repo.filesTotal;
   const chunkCount = status?.chunkCount ?? repo.chunkCount;
@@ -65,11 +70,23 @@ export function IndexingState({
             : "Fetching repository files and preparing embeddings…"}
         </EmptyDescription>
       </EmptyHeader>
-      <div className="w-full max-w-sm space-y-2">
+      <div className="w-full max-w-sm space-y-3">
         <Progress value={Math.max(progress, filesTotal ? progress : 12)} />
         <p className="text-center text-xs text-muted-foreground">
           You can leave this page open — chat unlocks when indexing finishes.
         </p>
+        <div className="flex justify-center pt-1">
+          <Button
+            size="sm"
+            variant="outline"
+            className="border-destructive/30 text-destructive hover:bg-destructive/10"
+            disabled={cancelMutation.isPending}
+            onClick={() => cancelMutation.mutate(repo.id)}
+          >
+            <X data-icon="inline-start" />
+            {cancelMutation.isPending ? "Cancelling…" : "Cancel indexing"}
+          </Button>
+        </div>
       </div>
     </Empty>
   );
