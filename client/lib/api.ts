@@ -70,7 +70,10 @@ export class ApiError extends Error {
 }
 
 export function getApiBaseUrl() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (apiBaseUrl) return apiBaseUrl.replace(/\/$/, "");
+  if (process.env.NODE_ENV === "development") return "http://localhost:8080";
+  throw new Error("NEXT_PUBLIC_API_BASE_URL is required outside development.");
 }
 
 export function getGithubLoginUrl() {
