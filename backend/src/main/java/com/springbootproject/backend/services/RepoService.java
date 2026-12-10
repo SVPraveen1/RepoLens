@@ -2,19 +2,25 @@ package com.springbootproject.backend.services;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.springbootproject.backend.dto.IndexStatusResponse;
 import com.springbootproject.backend.dto.RepositoryResponse;
+import com.springbootproject.backend.entity.IndexStatus;
 import com.springbootproject.backend.entity.Repository;
 import com.springbootproject.backend.entity.User;
 import com.springbootproject.backend.exceptions.NotFoundException;
 import com.springbootproject.backend.repository.ReposRepository;
+import com.springbootproject.backend.services.ai.RagSettings;
 import com.springbootproject.backend.services.github.GithubApiClient;
 
 import lombok.RequiredArgsConstructor;
@@ -26,17 +32,20 @@ public class RepoService {
   private final UserService userService;
   private final ReposRepository reposRepository;
   private final GithubApiClient githubApiClient;
+  private final VectorStore vectorStore;
 
   @Transactional
   public List<RepositoryResponse> syncAndListRepos(UUID userId) {
     User user = userService.requiredById(userId);
     String token = userService.decryptAccessToken(user);
     List<Map<String, Object>> remoteRepos = githubApiClient.listUserRepos(token);
+    Set<Long> remoteGithubRepoIds = new HashSet<>();
 
     List<Repository> saved = new ArrayList<>();
 
     for (Map<String, Object> remote : remoteRepos) {
       Long repoId = toLong(remote.get("id"));
+      remoteGithubRepoIds.add(repoId);
       Repository repo = reposRepository
           .findByUserIdAndGithubRepoId(userId, repoId)
           .orElseGet(Repository::new);
@@ -76,6 +85,19 @@ public class RepoService {
       }
       saved.add(reposRepository.save(repo));
     }
+
+    List<Repository> staleRepos = reposRepository.findByUserId(userId).stream()
+        .filter(repo -> !remoteGithubRepoIds.contains(repo.getGithubRepoId()))
+        .filter(repo -> repo.getIndexStatus() != IndexStatus.INDEXING)
+        .toList();
+
+    for (Repository staleRepo : staleRepos) {
+      var filter = new FilterExpressionBuilder()
+          .eq(RagSettings.METADATA_REPO_ID, staleRepo.getId().toString())
+          .build();
+      vectorStore.delete(filter);
+    }
+    reposRepository.deleteAll(staleRepos);
 
     return saved.stream()
         .sorted((a, b) -> a.getFullName().compareToIgnoreCase(b.getFullName()))

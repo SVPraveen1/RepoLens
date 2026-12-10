@@ -10,6 +10,8 @@ import com.springbootproject.backend.entity.Repository;
 public interface ReposRepository extends JpaRepository<Repository, UUID> {
   List<Repository> findByUserIdOrderByFullNameAsc(UUID userId);
 
+  List<Repository> findByUserId(UUID userId);
+
   Optional<Repository> findByIdAndUserId(UUID id, UUID userId);
 
   Optional<Repository> findByUserIdAndGithubRepoId(UUID userId, Long githubRepoId);

@@ -47,7 +47,7 @@ public class RepoController {
         return repoService.toResponse(repoService.requireOwned(id, userId));
     }
 
-    @PostMapping("{id}/index")
+    @PostMapping("/{id}/index")
     public ResponseEntity<RepositoryResponse> index(@PathVariable UUID id) {
         UUID userId = currentUser.require().getId();
         Repository repo = indexingService.startIndexing(id, userId);

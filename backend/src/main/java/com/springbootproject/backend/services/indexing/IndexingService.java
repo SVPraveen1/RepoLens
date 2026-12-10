@@ -38,13 +38,13 @@ public class IndexingService {
     @Value("${app.indexing.max-file-bytes:102400}")
     private long maxFileBytes;
 
-    private ReposRepository reposRepository;
-    private UserService userService;
-    private GithubApiClient githubApiClient;
-    private CodeFileFilter fileFilter;
-    private CodeChunker codeChunker;
-    private VectorStore vectorStore;
-    private GithubRateLimiter rateLimiter;
+    private final ReposRepository reposRepository;
+    private final UserService userService;
+    private final GithubApiClient githubApiClient;
+    private final CodeFileFilter fileFilter;
+    private final CodeChunker codeChunker;
+    private final VectorStore vectorStore;
+    private final GithubRateLimiter rateLimiter;
 
     public Repository startIndexing(UUID repoId, UUID userId) {
         Repository repo = reposRepository.findByIdAndUserId(repoId, userId)

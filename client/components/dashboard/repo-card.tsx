@@ -1,3 +1,6 @@
+"use client";
+
+import { useRouter } from "next/navigation";
 import {
   Code2,
   ExternalLink,
@@ -9,6 +12,7 @@ import {
 import { IndexErrorAlert } from "@/components/dashboard/index-error-alert";
 import { LanguageBadge } from "@/components/dashboard/language-badge";
 import { RepoStatus } from "@/components/dashboard/repo-status";
+import { useStartIndexing } from "@/hooks/user-repos";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -20,6 +24,30 @@ import { Button } from "@/components/ui/button";
 import type { Repository } from "@/lib/api";
 
 export function RepoCard({ repository }: { repository: Repository }) {
+  const router = useRouter();
+  const startIndexing = useStartIndexing();
+
+  function openChatOrStartIndexing() {
+    if(repository.indexStatus === "READY" || repository.indexStatus === "INDEXING") {
+      router.push(`/chat/${repository.id}`);
+      return;
+    }
+
+    startIndexing.mutate(repository.id, {
+      onSuccess: () => router.push(`/chat/${repository.id}`),
+    });
+  }
+
+  const actionLabel = startIndexing.isPending
+    ? "Starting..."
+    : repository.indexStatus === "READY"
+      ? "Open chat"
+      : repository.indexStatus === "INDEXING"
+        ? "View progress"
+        : repository.indexStatus === "FAILED"
+          ? "Retry index"
+          : "Index";
+
   return (
     <Card className="h-full rounded-2xl border border-border/70 bg-card py-0 shadow-sm transition-colors hover:border-sky-500/40">
       <CardHeader className="gap-3 border-b border-border/60 py-4">
@@ -99,12 +127,19 @@ export function RepoCard({ repository }: { repository: Repository }) {
           )}
           <Button
             size="sm"
-            disabled
-            title="Repository indexing will be available when the backend endpoint is implemented."
+            onClick={openChatOrStartIndexing}
+            disabled={startIndexing.isPending}
+            title={
+              repository.indexStatus === "READY"
+                ? "Open repository chat"
+                : repository.indexStatus === "INDEXING"
+                  ? "View indexing progress"
+                  : "Index this repository and open its chat"
+            }
             className="h-8 rounded-xl bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-600"
           >
             <Sparkles />
-            Index
+            {actionLabel}
           </Button>
         </div>
       </CardContent>
